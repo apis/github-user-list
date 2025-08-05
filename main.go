@@ -14,8 +14,8 @@ import (
 
 // UserInfo represents the user information we want to output
 type UserInfo struct {
-	Login                          string   `json:"login"`
-	FullName                       string   `json:"full_name"`
+	Login                            string   `json:"login"`
+	FullName                         string   `json:"full_name"`
 	OrganizationVerifiedDomainEmails []string `json:"organizationVerifiedDomainEmails"`
 }
 
@@ -37,10 +37,14 @@ type GraphQLResponse struct {
 type OrganizationResponse struct {
 	Organization struct {
 		MembersWithRole struct {
+			PageInfo struct {
+				HasNextPage bool   `json:"hasNextPage"`
+				EndCursor   string `json:"endCursor"`
+			} `json:"pageInfo"`
 			Edges []struct {
 				Node struct {
-					Login                          string   `json:"login"`
-					Name                           string   `json:"name"`
+					Login                            string   `json:"login"`
+					Name                             string   `json:"name"`
 					OrganizationVerifiedDomainEmails []string `json:"organizationVerifiedDomainEmails"`
 				} `json:"node"`
 			} `json:"edges"`
@@ -64,11 +68,15 @@ func main() {
 	// Create context
 	ctx := context.Background()
 
-	// Define the GraphQL query
+	// Define the GraphQL query with pagination support
 	query := `
-	query GetOrgMembers($orgLogin: String!, $first: Int!) {
+	query GetOrgMembers($orgLogin: String!, $first: Int!, $after: String) {
 		organization(login: $orgLogin) {
-			membersWithRole(first: $first) {
+			membersWithRole(first: $first, after: $after) {
+				pageInfo {
+					hasNextPage
+					endCursor
+				}
 				edges {
 					node {
 						login
@@ -81,33 +89,56 @@ func main() {
 	}
 	`
 
-	// Set up variables for the query
-	variables := map[string]interface{}{
-		"orgLogin": *orgName,
-		"first":    *limit,
-	}
-
-	// Execute the GraphQL query
-	responseData, err := executeGraphQLQuery(ctx, query, variables, *token)
-	if err != nil {
-		log.Fatalf("Error executing GraphQL query: %v", err)
-	}
-
-	// Parse the response
-	var orgResponse OrganizationResponse
-	if err := json.Unmarshal(responseData, &orgResponse); err != nil {
-		log.Fatalf("Error parsing GraphQL response: %v", err)
-	}
-
 	// Create user info list
 	var userInfoList []UserInfo
-	for _, edge := range orgResponse.Organization.MembersWithRole.Edges {
-		user := edge.Node
-		userInfoList = append(userInfoList, UserInfo{
-			Login:                          user.Login,
-			FullName:                       user.Name,
-			OrganizationVerifiedDomainEmails: user.OrganizationVerifiedDomainEmails,
-		})
+
+	// Initialize pagination variables
+	hasNextPage := true
+	var endCursor string
+
+	// Fetch all pages of users
+	for hasNextPage {
+		// Set up variables for the query
+		variables := map[string]interface{}{
+			"orgLogin": *orgName,
+			"first":    *limit,
+		}
+
+		// Add cursor for pagination if not the first page
+		if endCursor != "" {
+			variables["after"] = endCursor
+		}
+
+		// Execute the GraphQL query
+		responseData, err := executeGraphQLQuery(ctx, query, variables, *token)
+		if err != nil {
+			log.Fatalf("Error executing GraphQL query: %v", err)
+		}
+
+		// Parse the response
+		var orgResponse OrganizationResponse
+		if err := json.Unmarshal(responseData, &orgResponse); err != nil {
+			log.Fatalf("Error parsing GraphQL response: %v", err)
+		}
+
+		// Process users from this page
+		for _, edge := range orgResponse.Organization.MembersWithRole.Edges {
+			user := edge.Node
+			// Ensure users without verified domains have an empty array instead of null
+			verifiedEmails := user.OrganizationVerifiedDomainEmails
+			if verifiedEmails == nil {
+				verifiedEmails = []string{}
+			}
+			userInfoList = append(userInfoList, UserInfo{
+				Login:                            user.Login,
+				FullName:                         user.Name,
+				OrganizationVerifiedDomainEmails: verifiedEmails,
+			})
+		}
+
+		// Update pagination variables for next iteration
+		hasNextPage = orgResponse.Organization.MembersWithRole.PageInfo.HasNextPage
+		endCursor = orgResponse.Organization.MembersWithRole.PageInfo.EndCursor
 	}
 
 	// Output as JSON to stdout
@@ -125,7 +156,7 @@ func executeGraphQLQuery(ctx context.Context, query string, variables map[string
 		Query:     query,
 		Variables: variables,
 	}
-	
+
 	// Marshal the request body to JSON
 	requestJSON, err := json.Marshal(requestBody)
 	if err != nil {
