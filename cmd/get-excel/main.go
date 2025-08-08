@@ -2,9 +2,10 @@ package main
 
 import (
 	"encoding/json"
+	"flag"
 	"fmt"
-	"io/ioutil"
 	"log"
+	"os"
 
 	"github.com/xuri/excelize/v2"
 )
@@ -16,10 +17,21 @@ type User struct {
 }
 
 func main() {
+	// Define command line flags
+	jsonFile := flag.String("file", "", "JSON file to process (required)")
+	outputFile := flag.String("output", "users.xlsx", "Output Excel file name (default: users.xlsx)")
+	flag.Parse()
+	
+	// Check if JSON file name is provided
+	if *jsonFile == "" {
+		flag.Usage()
+		log.Fatal("Error: -file parameter is required")
+	}
+	
 	// Read the JSON file
-	data, err := ioutil.ReadFile("full2.json")
+	data, err := os.ReadFile(*jsonFile)
 	if err != nil {
-		log.Fatalf("failed to read file: %v", err)
+		log.Fatalf("failed to read file %s: %v", *jsonFile, err)
 	}
 
 	// Unmarshal the JSON data
@@ -54,11 +66,11 @@ func main() {
 	f.SetActiveSheet(index)
 
 	// Save the spreadsheet
-	if err := f.SaveAs("users.xlsx"); err != nil {
+	if err := f.SaveAs(*outputFile); err != nil {
 		log.Fatalf("failed to save spreadsheet: %v", err)
 	}
 
-	fmt.Println("Successfully created users.xlsx")
+	fmt.Printf("Successfully created %s\n", *outputFile)
 }
 
 // join is a helper function to join a slice of strings with a separator

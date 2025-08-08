@@ -55,19 +55,27 @@ go build -o get-excel cmd/get-excel/main.go
 ### get-excel - Convert JSON to Excel
 
 ```bash
-./get-excel
+./get-excel -file <json-file-name> [-output <excel-file-name>]
 ```
 
-This tool reads from `full2.json` and creates `users.xlsx` with the user data in spreadsheet format.
+This tool reads from the specified JSON file and creates an Excel spreadsheet with the user data.
+
+#### Command-line Arguments
+
+- `-file` (required): Path to the JSON file containing user data
+- `-output` (optional): Output Excel file name (default: users.xlsx)
 
 #### Example Workflow
 
 ```bash
 # Step 1: Fetch users and save to JSON
-./get-users -org "acme-corp" -token "your-token" > full2.json
+./get-users -org "acme-corp" -token "your-token" > users.json
 
-# Step 2: Convert to Excel
-./get-excel
+# Step 2: Convert to Excel with default filename
+./get-excel -file users.json
+
+# Step 3: Convert to Excel with custom filename
+./get-excel -file users.json -output acme-corp-users.xlsx
 ```
 
 ## Output Format
@@ -113,5 +121,5 @@ cmd/
 
 - The `get-users` tool uses GitHub's GraphQL API to efficiently fetch user data with automatic pagination
 - Organization-verified domain emails are only available for organizations that have verified domains
-- The `get-excel` tool currently expects input from a file named `full2.json`
+- The `get-excel` tool accepts any JSON file name via the `-file` parameter and allows custom output file names via the `-output` parameter
 - All users are fetched automatically using pagination, regardless of organization size

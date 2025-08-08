@@ -2,3 +2,5 @@
 /.vscode
 /get-users*
 /get-excel*
+/*.xlsx
+/*.json
