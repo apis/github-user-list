@@ -56,7 +56,7 @@ func main() {
 	// Parse command-line arguments
 	orgName := flag.String("org", "", "GitHub organization name (required)")
 	token := flag.String("token", "", "GitHub personal access token (required)")
-	limit := flag.Int("limit", 100, "Number of users to show (default: 100)")
+	pageSize := flag.Int("pageSize", 100, "Retrieval page size (default: 100)")
 	flag.Parse()
 
 	// Validate required arguments
@@ -101,7 +101,7 @@ func main() {
 		// Set up variables for the query
 		variables := map[string]interface{}{
 			"orgLogin": *orgName,
-			"first":    *limit,
+			"first":    *pageSize,
 		}
 
 		// Add cursor for pagination if not the first page

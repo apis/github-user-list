@@ -1,13 +1,17 @@
-# GitHub Organization User List
+# GitHub Organization User Tools
 
-This application fetches and displays information about members of a GitHub organization, including their login, full name, and organization-verified domain emails.
+This project provides two tools for working with GitHub organization member data:
+
+1. **get-users**: Fetches and displays information about members of a GitHub organization
+2. **get-excel**: Converts JSON user data to Excel spreadsheet format
 
 ## Features
 
 - Lists GitHub organization members with their details
 - Retrieves organization-verified domain emails for each member
 - Outputs data in JSON format for easy processing
-- Configurable limit for the number of users to display
+- Converts JSON data to Excel spreadsheet
+- Supports pagination for large organizations
 
 ## Requirements
 
@@ -23,26 +27,47 @@ This application fetches and displays information about members of a GitHub orga
 git clone https://github.com/yourusername/github-user-list.git
 cd github-user-list
 
-# Build the application
-go build -o github-user-list main.go
+# Build both applications
+go build -o get-users cmd/get-users/main.go
+go build -o get-excel cmd/get-excel/main.go
 ```
 
 ## Usage
 
+### get-users - Fetch Organization Members
+
 ```bash
-./github-user-list -org "your-organization" -token "your-github-token" -limit 50
+./get-users -org "your-organization" -token "your-github-token" -pageSize 100
 ```
 
-### Command-line Arguments
+#### Command-line Arguments
 
 - `-org` (required): GitHub organization name
 - `-token` (required): GitHub personal access token
-- `-limit` (optional): Number of users to show (default: 100)
+- `-pageSize` (optional): Number of users to fetch per API request (default: 100)
 
-### Example
+#### Example
 
 ```bash
-./github-user-list -org "acme-corp" -token "ghp_1234567890abcdefghijklmnopqrstuvwxyz" -limit 25
+./get-users -org "acme-corp" -token "ghp_1234567890abcdefghijklmnopqrstuvwxyz" -pageSize 50 > users.json
+```
+
+### get-excel - Convert JSON to Excel
+
+```bash
+./get-excel
+```
+
+This tool reads from `full2.json` and creates `users.xlsx` with the user data in spreadsheet format.
+
+#### Example Workflow
+
+```bash
+# Step 1: Fetch users and save to JSON
+./get-users -org "acme-corp" -token "your-token" > full2.json
+
+# Step 2: Convert to Excel
+./get-excel
 ```
 
 ## Output Format
@@ -69,8 +94,24 @@ The application outputs JSON data to stdout with the following structure:
 ]
 ```
 
+## Project Structure
+
+```
+cmd/
+├── get-users/     # GitHub API client for fetching organization members
+│   └── main.go
+└── get-excel/     # JSON to Excel converter
+    └── main.go
+```
+
+## Dependencies
+
+- **get-users**: Uses only Go standard library
+- **get-excel**: Requires `github.com/xuri/excelize/v2` for Excel file generation
+
 ## Notes
 
-- The application uses GitHub's GraphQL API to efficiently fetch user data
+- The `get-users` tool uses GitHub's GraphQL API to efficiently fetch user data with automatic pagination
 - Organization-verified domain emails are only available for organizations that have verified domains
-- The number of users returned may be limited by GitHub's API rate limits and pagination settings
+- The `get-excel` tool currently expects input from a file named `full2.json`
+- All users are fetched automatically using pagination, regardless of organization size
