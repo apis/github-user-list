@@ -11,9 +11,9 @@ import (
 )
 
 type User struct {
-	Login         string   `json:"login"`
-	FullName      string   `json:"full_name"`
-	Emails        []string `json:"organizationVerifiedDomainEmails"`
+	Login    string   `json:"login"`
+	FullName string   `json:"full_name"`
+	Emails   []string `json:"organizationVerifiedDomainEmails"`
 }
 
 func main() {
@@ -21,13 +21,13 @@ func main() {
 	jsonFile := flag.String("file", "", "JSON file to process (required)")
 	outputFile := flag.String("output", "users.xlsx", "Output Excel file name (default: users.xlsx)")
 	flag.Parse()
-	
+
 	// Check if JSON file name is provided
 	if *jsonFile == "" {
 		flag.Usage()
 		log.Fatal("Error: -file parameter is required")
 	}
-	
+
 	// Read the JSON file
 	data, err := os.ReadFile(*jsonFile)
 	if err != nil {
@@ -44,10 +44,10 @@ func main() {
 	f := excelize.NewFile()
 	// Create a new sheet
 	index, err := f.NewSheet("Sheet1")
-    if err != nil {
-        fmt.Println(err)
-        return
-    }
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
 	// Set header values
 	f.SetCellValue("Sheet1", "A1", "Login")
 	f.SetCellValue("Sheet1", "B1", "Full Name")
